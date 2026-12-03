@@ -1724,13 +1724,27 @@ function salvarFunc(){
 }
 
 // ===== VENDAS / DESPESAS =====
+function fmtHoraItem(ts){
+  if(!ts) return '';
+  const d=new Date(ts); if(isNaN(d)) return '';
+  const p2=n=>String(n).padStart(2,'0');
+  return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+}
+function infoHoraItem(it){
+  if(!it||!it.criadoEm) return '';
+  let t='lançado '+fmtHoraItem(it.criadoEm);
+  if(it.atualizadoEm && it.atualizadoEm!==it.criadoEm) t+=' · alterado '+fmtHoraItem(it.atualizadoEm);
+  return t;
+}
 function itemCard(it,i,tipo,ctx){
   const cor = tipo==='venda'?'var(--green)':'var(--red)';
+  const infoHora = infoHoraItem(it);
   // Valor à esquerda, descrição logo ao lado (mesma linha, separados por um
   // "-"), botões sempre no canto direito. Vendas e despesas com a mesma cara.
   return `<div class="item-card">
     <div class="item-left">
       <div class="item-desc"><span class="item-val" style="color:${cor};">R$ ${fmt(it.val)}</span> <span style="color:var(--muted);">-</span> ${escapeHTML(it.desc)}</div>
+      ${infoHora?`<div style="font-size:10px;color:var(--muted);margin-top:2px;">${infoHora}</div>`:''}
     </div>
     <div class="item-actions">
       <button onclick="${ctx==='edit'?'eEditItem':'editItem'}('${tipo}',${i})" class="btn btn-gray" style="padding:3px 7px;font-size:11px;">✏️</button>
@@ -1775,9 +1789,21 @@ function _openModalItem(idx,ctx,tipo,it){
 function salvarItem(){
   const tipo=document.getElementById('mi-tipo').value;const val=parseMoney(document.getElementById('mi-val').value);const desc=document.getElementById('mi-desc').value.trim();const ctx=document.getElementById('mi-ctx').value;
   if(isNaN(val)||!desc){alert('Preencha valor e descrição.');return;}
-  const reg={val,desc};const idx=parseInt(document.getElementById('mi-idx').value);
+  const idx=parseInt(document.getElementById('mi-idx').value);
   const arr=ctx==='edit'?(tipo==='venda'?editState.vendas:editState.despesas):(tipo==='venda'?state.vendas:state.despesas);
-  if(idx>=0)arr[idx]=reg;else arr.push(reg);
+  const agoraTs=Date.now();
+  let reg;
+  if(idx>=0 && arr[idx]){
+    const ant=arr[idx];
+    reg={...ant,val,desc,criadoEm:ant.criadoEm||agoraTs};
+    // só marca "alterado" se algo mudou de fato
+    if(ant.val!==val||ant.desc!==desc) reg.atualizadoEm=agoraTs;
+    else if(ant.atualizadoEm) reg.atualizadoEm=ant.atualizadoEm;
+    arr[idx]=reg;
+  } else {
+    reg={val,desc,criadoEm:agoraTs,atualizadoEm:agoraTs};
+    arr.push(reg);
+  }
   fecharModal('modal-item');
   if(ctx==='edit'){tipo==='venda'?eRenderVendas():eRenderDesp();editSave();}else{tipo==='venda'?renderVendas():renderDesp();save();}
 }
@@ -2726,8 +2752,9 @@ function confirmarImport(){
       });
     }
   });
-  p.vendas.forEach(v=>state.vendas.push({val:v.val, desc:v.desc, plat:v.plat}));
-  p.despesas.forEach(d=>state.despesas.push({val:d.val, desc:d.desc, plat:d.plat}));
+  const tsImp=Date.now();
+  p.vendas.forEach(v=>state.vendas.push({val:v.val, desc:v.desc, plat:v.plat, criadoEm:tsImp, atualizadoEm:tsImp}));
+  p.despesas.forEach(d=>state.despesas.push({val:d.val, desc:d.desc, plat:d.plat, criadoEm:tsImp, atualizadoEm:tsImp}));
   p.devias.forEach(d=>state.devias.push({
     nome:d.nome, val:d.val||0,
     det: d.warn ? (d.det ? d.det+' · ⚠️ revisar (importado sem valor claro)' : '⚠️ revisar (importado sem valor claro)') : (d.det||'')

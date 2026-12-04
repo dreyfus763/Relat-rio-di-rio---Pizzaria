@@ -1731,10 +1731,11 @@ function fmtHoraItem(ts){
   return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
 }
 function infoHoraItem(it){
-  if(!it||!it.criadoEm) return '';
-  let t='lançado '+fmtHoraItem(it.criadoEm);
-  if(it.atualizadoEm && it.atualizadoEm!==it.criadoEm) t+=' · alterado '+fmtHoraItem(it.atualizadoEm);
-  return t;
+  if(!it) return '';
+  const partes=[];
+  if(it.criadoEm) partes.push('lançado '+fmtHoraItem(it.criadoEm));
+  if(it.atualizadoEm && it.atualizadoEm!==it.criadoEm) partes.push('alterado '+fmtHoraItem(it.atualizadoEm));
+  return partes.join(' · ');
 }
 function itemCard(it,i,tipo,ctx){
   const cor = tipo==='venda'?'var(--green)':'var(--red)';
@@ -1795,7 +1796,7 @@ function salvarItem(){
   let reg;
   if(idx>=0 && arr[idx]){
     const ant=arr[idx];
-    reg={...ant,val,desc,criadoEm:ant.criadoEm||agoraTs};
+    reg={...ant,val,desc};   // item antigo (sem criadoEm) não ganha hora de lançamento inventada
     // só marca "alterado" se algo mudou de fato
     if(ant.val!==val||ant.desc!==desc) reg.atualizadoEm=agoraTs;
     else if(ant.atualizadoEm) reg.atualizadoEm=ant.atualizadoEm;

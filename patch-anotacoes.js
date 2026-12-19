@@ -380,7 +380,7 @@ function injetarBotoes(){
   if(cfg){
     const b=document.createElement('button');
     b.className='btn btn-gray'; b.style.cssText='margin-top:12px;padding:10px 24px;';
-    b.textContent='📜 Registros'; b.onclick=function(){dvAbrirRegistros();};
+    b.textContent='Registros'; b.onclick=function(){dvAbrirRegistros();};
     cfg.insertAdjacentElement('afterend',b);
   }
   const lista=$('devia-list'), sec=lista&&lista.closest('.sec'), tit=sec&&sec.querySelector('.sec-title');
@@ -460,8 +460,10 @@ function atualizarFuncCard(){
   const aberto=funcManual||(funcAchou(termo)&&!funcSuprimido);
   corpo.style.display=aberto?'':'none';
   const n=((state&&state.funcionarios)||[]).length;
-  tit.innerHTML=(aberto?'▾':'▸')+' 👥 Funcionários <span style="color:var(--muted);font-weight:500;">('+n+')</span>';
-  if(aberto) ajustarRaios();
+  // no painel (tela larga) a lista fica sempre aberta: sem setinha
+  const painel=window.matchMedia&&window.matchMedia('(min-width:1101px)').matches;
+  tit.innerHTML=(painel?'':(aberto?'▾ ':'▸ '))+'Funcionários <span style="color:var(--muted);font-weight:500;">('+n+')</span>';
+  if(aberto||painel) ajustarRaios();
 }
 const renderFuncBase=renderFunc;
 window.renderFunc=function(){renderFuncBase();atualizarFuncCard();};

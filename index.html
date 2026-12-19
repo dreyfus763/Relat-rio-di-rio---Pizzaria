@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Relatório Pizzaria</title>
+<title>Relatório</title>
 <!-- Controle diário da pizzaria: caixa, funcionários, vendas, despesas, anotações e pizzas iFood -->
 <!-- Firebase via REST: sem SDK externo, app abre mesmo offline -->
 <!-- Dia comercial vira às 06:00 (não à meia-noite) -->
@@ -227,150 +227,147 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 <body>
 
 <div class="hdr">
-  <div class="hdr-icon">🍕</div>
-  <div style="flex:1;min-width:0;">
-    <div style="font-size:15px;font-weight:700;">Relatório Pizzaria</div>
-    <div id="sync-status" style="font-size:11px;color:var(--muted);">Conectando...</div>
+  <div class="hdr-brand">
+    <div class="hdr-mark">R</div>
+    <div style="min-width:0;">
+      <div class="hdr-title">Relatório</div>
+      <div id="sync-status" style="font-size:11px;color:var(--muted);">Conectando...</div>
+    </div>
   </div>
+  <div class="hdr-spacer"></div>
   <div id="hdr-right" style="font-size:12px;color:var(--muted);flex-shrink:0;"></div>
-  <button class="theme-btn" id="btn-home-hdr" onclick="voltarInicio()" title="Voltar ao início" style="display:none;">🏠</button>
-  <button class="theme-btn" id="theme-btn" onclick="cicleTheme()" title="Mudar tema">🎨</button>
+  <button class="theme-btn" id="btn-home-hdr" onclick="voltarInicio()" title="Voltar ao início" style="display:none;">Início</button>
+  <button class="theme-btn" id="theme-btn" onclick="cicleTheme()" title="Mudar tema">Tema</button>
 </div>
 
 <!-- HOME -->
 <div class="page active" id="page-home">
   <div class="home-wrap">
-    <div class="home-logo">🍕</div>
-    <div class="home-title">Pizzaria</div>
-    <div id="home-status-box" class="home-status-box"></div>
-    <button class="btn btn-green btn-big" id="btn-abrir" type="button" onclick="abrirRelatorioSafe()">📋 Abrir Relatório</button>
-    <button class="btn btn-gray" style="margin-top:12px;padding:10px 24px;" onclick="irHistorico()">🗂️ Ver Histórico</button>
-    <button class="btn btn-gray" style="margin-top:12px;padding:10px 24px;" onclick="irConfig()">⚙️ Configurações</button>
-    <div class="home-date" id="home-date"></div>
+    <div class="home-card">
+      <div class="home-kicker">Controle diário</div>
+      <div class="home-title">Relatório</div>
+      <div class="home-date" id="home-date"></div>
+      <div id="home-status-box" class="home-status-box"></div>
+      <button class="btn btn-green btn-big" id="btn-abrir" type="button" onclick="abrirRelatorioSafe()">Abrir Relatório</button>
+      <div class="home-actions">
+        <button class="btn btn-gray" onclick="irHistorico()">Histórico</button>
+        <button class="btn btn-gray" onclick="irConfig()">Configurações</button>
+      </div>
+    </div>
   </div>
 </div>
-
 <!-- RELATÓRIO -->
 <div class="page" id="page-rel">
   <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('anotar')">✏️ Anotar</button>
-    <button class="tab-btn" onclick="switchTab('finalizar')">✅ Finalizar</button>
+    <button class="tab-btn active" onclick="switchTab('anotar')">Anotar</button>
+    <button class="tab-btn" onclick="switchTab('finalizar')">Finalizar</button>
     <div class="tabs-search-wrap">
-      <input type="text" id="func-search" class="tabs-search-input" placeholder="🔍 Buscar em tudo..." oninput="filtrarFunc()" onkeydown="if(event.key==='Enter'){event.preventDefault();irParaResultadoBusca();}"/>
+      <input type="text" id="func-search" class="tabs-search-input" placeholder="Buscar em tudo…" oninput="filtrarFunc()" onkeydown="if(event.key==='Enter'){event.preventDefault();irParaResultadoBusca();}"/>
     </div>
   </div>
-  <button class="scroll-fab" id="scroll-fab" onclick="irParaFim()" title="Ir para o fim" style="display:none;">⬇️</button>
+  <button class="scroll-fab" id="scroll-fab" onclick="irParaFim()" title="Ir para o fim" style="display:none;">↓</button>
   <div class="ctr">
 
     <!-- TAB ANOTAR -->
     <div id="tab-anotar">
       <div class="btn-row" style="margin-bottom:4px;">
-        <button class="btn btn-purple" style="flex:1;justify-content:center;" onclick="abrirModalImport()">📥 Importar texto (colar relatório)</button>
+        <button class="btn btn-purple" style="flex:1;justify-content:center;" onclick="abrirModalImport()">Importar texto (colar relatório)</button>
       </div>
-      <!-- CAIXA + MOTO FIXO -->
-      <div class="func-entreg-wrap">
-        <div class="sec" style="flex:1.6;margin-bottom:12px;">
-          <div class="sec-hdr"><div class="sec-title">💰 Caixa</div></div>
+
+      <!-- Painel: grade fixa de 3 colunas
+           linha 1: Caixa | Vendas | Despesas
+           linha 2: Funcionários | Devem pra nós (ocupa 2 colunas) -->
+      <div class="board">
+
+        <div class="sec card-caixa">
+          <div class="sec-hdr"><div class="sec-title">Caixa</div></div>
           <div class="sec-body">
-            <div class="row2" style="margin-bottom:10px;">
+            <div class="row2" style="margin-bottom:14px;">
               <div class="fg"><label>Caixa Inicial (R$)</label><input type="text" inputmode="numeric" class="money-input" id="cx-ini" placeholder="0,00" oninput="autoSave()"/></div>
               <div class="fg"><label>Caixa Final (R$)</label><input type="text" inputmode="numeric" class="money-input" id="cx-fin" placeholder="0,00" oninput="autoSave()"/></div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <div style="font-size:12px;font-weight:700;color:var(--muted);">DEPÓSITOS DO DIA</div>
-              <button class="btn btn-orange" style="padding:4px 10px;font-size:12px;" onclick="abrirModalDep()">+ Depósito</button>
+            <div class="sub-hdr">
+              <div class="sub-title">Depósitos do dia</div>
+              <button class="btn btn-orange" onclick="abrirModalDep()">+ Depósito</button>
             </div>
             <div id="dep-list"><div class="empty">Nenhum depósito hoje ainda.</div></div>
           </div>
         </div>
-        <div class="sec" style="flex:1;margin-bottom:12px;">
-          <div class="sec-hdr">
-            <div class="sec-title">Moto Fixo</div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-copy" onclick="copiarEntregadores()">📋 Copiar</button>
-              <button class="btn btn-green" onclick="abrirModalEntregador()">+ Moto</button>
-            </div>
-          </div>
-          <div class="sec-body">
-            <div id="entreg-list"><div class="empty">Nenhum moto fixo ainda.</div></div>
-          </div>
-        </div>
-      </div>
 
-      <!-- FUNCIONÁRIOS -->
-      <div class="sec">
-        <div class="sec-hdr">
-          <div class="sec-title">👥 Funcionários</div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-calc" title="Calculadora de horas (multi-dia)" onclick="abrirCalculadora()">🧮</button>
-            <button class="btn btn-green" onclick="abrirModalFunc(false)">+ Func</button>
-            <button class="btn btn-purple" onclick="abrirModalFunc(true)">+ Free</button>
-          </div>
-        </div>
-        <div class="sec-body">
-          <div id="func-list"><div class="empty">Nenhum funcionário ainda.</div></div>
-        </div>
-      </div>
-
-      <!-- VENDAS + DESPESAS -->
-      <div class="func-entreg-wrap">
-        <div class="sec" style="flex:1;">
+        <div class="sec card-vendas">
           <div class="sec-hdr">
-            <div class="sec-title">🛒 Vendas</div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-copy" onclick="copiarSecao('vendas')">📋 Copiar</button>
+            <div class="sec-title">Vendas</div>
+            <div class="sec-actions">
+              <button class="btn btn-copy" onclick="copiarSecao('vendas')">Copiar</button>
               <button class="btn btn-green" onclick="abrirModalItem('venda')">+ Venda</button>
             </div>
           </div>
           <div class="sec-body">
-            <div id="vendas-list"><div class="empty">Nenhuma venda ainda.</div></div>
+            <div class="board-list" id="vendas-list"><div class="empty">Nenhuma venda ainda.</div></div>
             <div id="vendas-total" style="display:none;"></div>
           </div>
         </div>
-        <div class="sec" style="flex:1;">
+
+        <div class="sec card-desp">
           <div class="sec-hdr">
-            <div class="sec-title">📋 Despesas</div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-copy" onclick="copiarSecao('despesas')">📋 Copiar</button>
+            <div class="sec-title">Despesas</div>
+            <div class="sec-actions">
+              <button class="btn btn-copy" onclick="copiarSecao('despesas')">Copiar</button>
               <button class="btn btn-green" onclick="abrirModalItem('despesa')">+ Despesa</button>
             </div>
           </div>
           <div class="sec-body">
-            <div id="desp-list"><div class="empty">Nenhuma despesa ainda.</div></div>
+            <div class="board-list" id="desp-list"><div class="empty">Nenhuma despesa ainda.</div></div>
             <div id="desp-total" style="display:none;"></div>
           </div>
         </div>
-      </div>
 
-      <!-- DEVEMOS + DEVEM -->
-      <div class="func-entreg-wrap">
-        <div class="sec" style="flex:1;margin-bottom:12px;">
+        <div class="sec card-func">
           <div class="sec-hdr">
-            <div class="sec-title">🟢 Devemos</div>
-            <button class="btn btn-copy" onclick="abrirModalDevia('devemos')">+ Anotar</button>
+            <div class="sec-title">Funcionários</div>
+            <div class="sec-actions">
+              <button class="btn btn-calc" title="Calculadora de horas (multi-dia)" onclick="abrirCalculadora()">Horas</button>
+              <button class="btn btn-green" onclick="abrirModalFunc(false)">+ Func</button>
+              <button class="btn btn-purple" onclick="abrirModalFunc(true)">+ Free</button>
+            </div>
           </div>
-          <div class="sec-body" id="devia-list"><div class="empty">Nada aqui ainda.</div></div>
+          <div class="sec-body">
+            <div id="func-list"><div class="empty">Nenhum funcionário ainda.</div></div>
+          </div>
         </div>
-        <div class="sec" style="flex:1;margin-bottom:12px;">
+
+        <div class="sec card-devem">
           <div class="sec-hdr">
-            <div class="sec-title">🔴 Devem pra nós</div>
+            <div class="sec-title">Devem pra nós</div>
             <button class="btn btn-red" onclick="abrirModalDevia('devem')">+ Anotar</button>
           </div>
-          <div class="sec-body" id="devem-list"><div class="empty">Nada aqui ainda.</div></div>
+          <div class="sec-body board-list" id="devem-list"><div class="empty">Nada aqui ainda.</div></div>
+        </div>
+      </div>
+
+      <!-- Moto Fixo e Devemos foram tirados da tela. Os blocos continuam aqui,
+           ocultos, só para o código existente (render/patch) não quebrar. -->
+      <div class="board-oculto" hidden>
+        <div class="sec">
+          <div class="sec-hdr"><div class="sec-title">Moto Fixo</div></div>
+          <div class="sec-body"><div id="entreg-list"></div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-hdr"><div class="sec-title">Devemos</div></div>
+          <div class="sec-body" id="devia-list"></div>
         </div>
       </div>
     </div>
-
     <!-- TAB FINALIZAR -->
     <div id="tab-finalizar" style="display:none;">
       <div class="fin-box">
-        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">✅ Relatório do dia</div>
+        <div style="font-size:15px;font-weight:700;margin-bottom:4px;">Relatório do dia</div>
         <div style="font-size:13px;color:var(--green);">Confira abaixo e copie para enviar.</div>
       </div>
       <div class="rel-preview" id="rel-preview"></div>
       <div class="btn-row">
-        <button class="btn btn-copy btn-big" onclick="copiarTudo()">📋 Copiar relatório completo</button>
-        <button class="btn btn-green btn-big" onclick="abrirModalPlanilha()">📊 Enviar horários pra planilha</button>
+        <button class="btn btn-copy btn-big" onclick="copiarTudo()">Copiar relatório completo</button>
+        <button class="btn btn-green btn-big" onclick="abrirModalPlanilha()">Enviar horários pra planilha</button>
       </div>
       <div style="margin-top:16px;">
         <button class="btn btn-gray" id="btn-voltar-rel" style="width:100%;padding:10px;" onclick="voltarDoRelatorio()">← Voltar ao início</button>
@@ -618,8 +615,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <input type="hidden" id="md-idx" value="-1"/>
     <input type="hidden" id="md-ctx" value="main"/>
     <input type="hidden" id="md-tipo" value="devemos"/>
-    <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">CATEGORIA</div>
-    <div style="display:flex;gap:8px;margin-bottom:14px;">
+    <div class="md-categoria" hidden style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:6px;">CATEGORIA</div>
+    <div class="md-categoria" hidden style="display:flex;gap:8px;margin-bottom:14px;">
       <button type="button" id="md-tipo-btn-devemos" class="btn" style="flex:1;" onclick="selecionarTipoDevia('devemos')">Devemos</button>
       <button type="button" id="md-tipo-btn-devem" class="btn" style="flex:1;" onclick="selecionarTipoDevia('devem')">Devem</button>
     </div>
@@ -767,7 +764,7 @@ const DEVICE_ID = getDeviceId();
 // ===== TEMA (claro / escuro / neon) =====
 const THEME_KEY = 'piz_theme';
 const THEMES = ['light','dark','neon'];
-const THEME_ICON = { light:'🎨', dark:'🌙', neon:'⚡' };
+const THEME_ICON = { light:'Tema: Claro', dark:'Tema: Escuro', neon:'Tema: Neon' };
 function applyTheme(theme){
   document.body.classList.remove('theme-dark','theme-neon');
   if(theme==='dark') document.body.classList.add('theme-dark');
@@ -1192,7 +1189,7 @@ function atualizarScrollFab(){
   const fab = document.getElementById('scroll-fab');
   if(!fab) return;
   const pertoDoFim = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 80);
-  fab.textContent = pertoDoFim ? '⬆️' : '⬇️';
+  fab.textContent = pertoDoFim ? '↑' : '↓';
   fab.title = pertoDoFim ? 'Ir para o topo' : 'Ir para o fim';
   fab.classList.toggle('at-bottom', pertoDoFim);
 }
@@ -3361,7 +3358,7 @@ window.toggleCalcDias=toggleCalcDias;window.upsertFuncFromCalc=upsertFuncFromCal
 setStatusSafe('☁️ Pronto','#1D9E75');
 initHome();
 </script>
-<script src="patch-anotacoes.js?v=9"></script>
+<script src="patch-anotacoes.js?v=10"></script>
 <style>
 .func-card.pride-card::before{display:none !important;}
 .func-card.sakura-card{border-color:rgba(255,160,200,.5);}
@@ -3440,5 +3437,176 @@ initHome();
   };
 })();
 </script>
+
+<!-- ===================== VISUAL PAINEL =====================
+     Só aparência. Paleta sóbria (marfim, grafite, dourado), títulos com
+     serifa e uma grade fixa: Caixa | Vendas | Despesas em cima,
+     Funcionários | Devem pra nós embaixo. -->
+<style id="painel-css">
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+body{
+  --bg:#f3efe8; --surface:#fffdf9; --surface2:#f8f4ee; --border:#e3dbcf; --text:#1d1a17; --muted:#8a8177;
+  --green:#3d6a4e; --green-lt:#eef3ee; --red:#9a3535; --red-lt:#f8eeec;
+  --orange:#9c7230; --orange-lt:#f7f0e3; --purple:#6a4c6e; --purple-lt:#f4eff4;
+  --calcred:#9a3535; --calcred-lt:#f8eeec;
+  --ink:#1d1a17; --gold:#b08d57; --on-ink:#f6f1e8; --r:10px;
+}
+body.theme-dark{
+  --bg:#12110f; --surface:#1a1816; --surface2:#211f1b; --border:#33302a; --text:#ece6dc; --muted:#90877b;
+  --green:#86ad90; --green-lt:#1d2620; --red:#d98a80; --red-lt:#2c1d1b;
+  --orange:#d1a45f; --orange-lt:#2a2318; --purple:#b49bb8; --purple-lt:#251f26;
+  --calcred:#d98a80; --calcred-lt:#2c1d1b;
+  --ink:#0b0a09; --gold:#c9a66b; --on-ink:#f0e9dc;
+}
+body.theme-neon{--ink:#06030c;--gold:#c850ff;--on-ink:#f1e8ff;}
+
+[hidden]{display:none !important;}
+body{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:14px;-webkit-font-smoothing:antialiased;}
+
+/* ---------- cabeçalho ---------- */
+.hdr{background:var(--ink);border-bottom:2px solid var(--gold);height:64px;padding:0 32px;gap:14px;}
+.hdr-brand{display:flex;align-items:center;gap:12px;min-width:0;}
+.hdr-mark{width:36px;height:36px;border:1px solid var(--gold);color:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'Playfair Display',Georgia,serif;font-size:18px;font-weight:600;flex-shrink:0;}
+.hdr-title{font-family:'Playfair Display',Georgia,serif;font-size:20px;font-weight:600;color:var(--on-ink);letter-spacing:.01em;line-height:1.1;}
+.hdr-spacer{flex:1;}
+#hdr-right{color:var(--on-ink) !important;opacity:.8;font-size:12.5px !important;letter-spacing:.04em;}
+.theme-btn{width:auto;height:32px;padding:0 14px;border-radius:6px;border:1px solid rgba(255,255,255,.18);background:transparent;color:var(--on-ink);
+  font:500 12px 'Inter',sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-left:4px;}
+.theme-btn:hover{opacity:1;border-color:var(--gold);color:var(--gold);}
+
+/* ---------- abas ---------- */
+.tabs{top:64px;background:var(--surface);padding:0 32px;gap:28px;align-items:stretch;height:52px;}
+.tab-btn{flex:0 0 auto;padding:0 2px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab-btn:hover{color:var(--text);}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--gold);}
+.tabs-search-wrap{flex:0 1 340px;margin-left:auto;padding:0;}
+.tabs-search-input{border-radius:6px;padding:8px 12px;font-size:13px;background:var(--surface2);}
+.tabs-search-input:focus{border-color:var(--gold);}
+
+/* ---------- conteúdo ---------- */
+.ctr{max-width:1480px;padding:28px 32px 72px;}
+#page-hist .ctr,#page-ver .ctr,#page-config .ctr{max-width:1100px;}
+#page-reg .ctr{max-width:1100px;}
+
+/* ---------- blocos ---------- */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 1px 2px rgba(29,26,23,.04);margin-bottom:20px;}
+.sec-hdr{background:transparent !important;padding:16px 20px 14px !important;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;min-height:62px;}
+.sec-title{font-family:'Playfair Display',Georgia,serif !important;font-size:18px !important;font-weight:600 !important;letter-spacing:.005em;gap:8px;}
+.sec-body{padding:16px 20px 18px !important;}
+.sec-actions{display:flex;gap:6px;}
+.sub-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-top:12px;border-top:1px solid var(--border);}
+.sub-title{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;}
+
+/* ---------- formulários ---------- */
+.fg label{font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--muted);}
+.fg input,.fg select,.fg textarea{border-radius:6px;padding:9px 11px !important;font-size:14px !important;background:var(--surface2);}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold);background:var(--surface);}
+#cx-ini,#cx-fin{font-size:18px !important;font-weight:600;font-variant-numeric:tabular-nums;}
+
+/* ---------- botões: um só estilo, sem cores de brinquedo ---------- */
+.btn{border-radius:6px;font-weight:600;font-size:12px;letter-spacing:.02em;padding:7px 12px;border:1px solid var(--border);background:var(--surface);color:var(--text);}
+.btn:hover{opacity:1;border-color:var(--gold);}
+.btn-green{background:var(--ink);border-color:var(--ink);color:var(--on-ink);}
+.btn-green:hover{background:var(--gold);border-color:var(--gold);color:#1d1a17;}
+.btn-gray,.btn-copy,.btn-purple,.btn-orange,.btn-calc{background:var(--surface);color:var(--text);border:1px solid var(--border);}
+.btn-red{background:var(--surface);color:var(--red);border:1px solid var(--border);}
+.btn-red:hover{border-color:var(--red);}
+.sec-hdr .btn{padding:6px 12px !important;font-size:12px !important;white-space:nowrap;}
+.btn-big{font-size:14px;padding:14px 26px;border-radius:8px;letter-spacing:.04em;}
+
+/* ---------- itens das listas ---------- */
+.item-card,.dep-card,.devia-card,.func-card{border-radius:7px;}
+.item-card{background:var(--surface2);border-color:var(--border);}
+.dep-card{background:var(--orange-lt);border-color:var(--border);}
+.devia-card,.devia-card.devem{background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--red);}
+.func-card{background:var(--surface2);}
+.func-card.free{border-color:var(--border);border-left:3px solid var(--purple);background:var(--surface2);}
+.func-card.calc{border-color:var(--border);border-left:3px solid var(--calcred);background:var(--surface2);}
+.pill-func{background:var(--green-lt);color:var(--green);}
+.total-box{background:transparent;border-top:1px solid var(--border);border-radius:0;padding:12px 0 0 !important;margin-top:auto !important;font-size:14px !important;}
+.total-box span:first-child{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);align-self:center;}
+.total-box span:last-child{font-family:'Playfair Display',Georgia,serif;font-size:19px;}
+.func-group-label{letter-spacing:.1em;}
+.empty{font-size:13px;font-style:italic;}
+
+/* ---------- grade do painel ---------- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-areas:"caixa vendas desp" "devem func func";gap:20px;align-items:stretch;}
+.board > .sec{margin:0;display:flex;flex-direction:column;min-width:0;}
+.board > .sec > .sec-body{flex:1;display:flex;flex-direction:column;min-height:0;}
+.card-caixa{grid-area:caixa;} .card-vendas{grid-area:vendas;} .card-desp{grid-area:desp;}
+.card-func{grid-area:func;} .card-devem{grid-area:devem;}
+#vendas-list,#desp-list,#dep-list{max-height:300px;overflow-y:auto;}
+#vendas-total,#desp-total{margin-top:auto;}
+.card-devem > .sec-body{display:block !important;max-height:520px;overflow-y:auto;}
+.card-func #func-list{max-height:520px;overflow-y:auto;}
+/* No painel a lista de funcionários fica sempre aberta (no celular continua recolhível) */
+@media (min-width:1101px){ .card-func #func-corpo{display:flex !important;} }
+.tabs-search-wrap{align-self:center;}
+.card-devem #devem-list .devia-card{margin-bottom:6px;}
+@media (min-width:1300px){
+  /* Funcionários ocupa 2 colunas: os cartões ficam em duas colunas, alinhados */
+  .card-func #func-list:has(.func-card){display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-content:start;}
+  .card-func #func-list .func-card{margin-bottom:0;}
+  .card-func #func-list > :not(.func-card){grid-column:1/-1;}
+}
+/* ---------- Finalizar ---------- */
+.fin-box{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--r);padding:16px 20px;}
+.fin-box > div:first-child{font-family:'Playfair Display',Georgia,serif;font-size:20px !important;font-weight:600 !important;}
+.fin-box > div:last-child{color:var(--muted) !important;}
+#tab-finalizar:not([style*="none"]){display:grid !important;grid-template-columns:minmax(0,1fr) 280px;grid-template-rows:auto auto 1fr;column-gap:20px;align-items:start;}
+#tab-finalizar > .fin-box{grid-column:1/-1;}
+#tab-finalizar > #rel-preview{grid-column:1;grid-row:2 / span 2;max-height:calc(100vh - 280px);min-height:320px;}
+#tab-finalizar > .btn-row{grid-column:2;grid-row:2;flex-direction:column;margin-top:0;}
+#tab-finalizar > .btn-row .btn{width:100%;}
+#tab-finalizar > div:last-child{grid-column:2;grid-row:3;margin-top:8px !important;}
+.rel-preview{background:var(--surface);border-radius:var(--r);padding:20px 22px;font-size:13px;line-height:1.7;}
+
+/* ---------- Início ---------- */
+.home-wrap{min-height:calc(100vh - 64px);padding:40px 24px;}
+.home-card{width:100%;max-width:480px;background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--gold);border-radius:12px;
+  padding:44px 40px 36px;text-align:center;box-shadow:0 10px 30px rgba(29,26,23,.06);}
+.home-kicker{font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin-bottom:10px;}
+.home-title{font-family:'Playfair Display',Georgia,serif;font-size:44px;font-weight:600;letter-spacing:.01em;margin-bottom:4px;}
+.home-card .home-date{margin:0 0 24px;font-size:13px;letter-spacing:.04em;}
+.home-status-box{text-align:left;border-radius:8px;margin-bottom:20px;font-size:13px;line-height:1.5;}
+.home-card #btn-abrir{width:100%;}
+.home-actions{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:12px;}
+.home-actions > .btn{margin:0 !important;padding:11px 10px !important;font-size:12px;letter-spacing:.06em;text-transform:uppercase;}
+
+/* ---------- Histórico / Configurações / Registros ---------- */
+.hist-year{font-family:'Playfair Display',Georgia,serif;font-size:20px;color:var(--text);font-weight:600;padding:18px 0 8px;}
+.hist-month{background:var(--surface);border-radius:8px;padding:12px 16px;}
+.hist-month:hover,.hist-day:hover{border-color:var(--gold);}
+.hist-month-days:not([style*="none"]){display:grid !important;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:8px;padding:4px 0 10px;}
+.hist-month-days .hist-day{margin:0;}
+#page-hist .ctr > div:first-child > div:last-child,#page-config .ctr > div:first-child > div:last-child,#page-ver #ver-titulo{
+  font-family:'Playfair Display',Georgia,serif;font-size:24px !important;font-weight:600 !important;}
+
+/* ---------- janelas ---------- */
+@media (min-width:760px){
+  .modal-bg{align-items:center;padding:24px;}
+  .modal-box{border-radius:12px;max-width:540px;padding:26px 28px 24px;box-shadow:0 24px 60px rgba(0,0,0,.25);border-top:3px solid var(--gold);}
+}
+.modal-title{font-family:'Playfair Display',Georgia,serif;font-size:20px;font-weight:600;margin-bottom:18px;}
+
+.scroll-fab{background:var(--ink);color:var(--on-ink);border:1px solid var(--gold);width:42px;height:42px;font-size:16px;right:24px;bottom:24px;}
+.scroll-fab.at-bottom{background:var(--surface);color:var(--text);border-color:var(--gold);}
+
+/* ---------- telas menores ---------- */
+@media (max-width:1100px){
+  .board{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"caixa caixa" "vendas desp" "devem devem" "func func";}
+}
+@media (max-width:760px){
+  .hdr{padding:0 14px;} .tabs{padding:0 14px;gap:18px;} .ctr{padding:16px 12px 60px;}
+  .board{grid-template-columns:1fr;grid-template-areas:"caixa" "vendas" "desp" "devem" "func";gap:14px;}
+  #tab-finalizar:not([style*="none"]){display:block !important;}
+  .home-card{padding:32px 22px 26px;} .home-title{font-size:36px;}
+  .tabs-search-wrap{flex:1;align-self:center;}
+  #hdr-right{display:none;}
+}
+</style>
 </body>
 </html>

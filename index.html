@@ -339,7 +339,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
         <div class="sec card-devem">
           <div class="sec-hdr">
             <div class="sec-title">Devem pra nós</div>
-            <button class="btn btn-red" onclick="abrirModalDevia('devem')">+ Anotar</button>
+            <div class="sec-actions">
+              <button type="button" class="total-chip" id="devem-total" onclick="copiarTotalDevem()" title="Clique para copiar o total">
+                <span class="total-chip-l" id="devem-total-l">Em aberto</span>
+                <span class="total-chip-v" id="devem-total-v">R$ 0,00</span>
+              </button>
+              <button class="btn btn-red" onclick="anotarDevem()" title="Abre a anotação já com o que estiver copiado">+ Anotar</button>
+            </div>
           </div>
           <div class="sec-body board-list" id="devem-list"><div class="empty">Nada aqui ainda.</div></div>
         </div>
@@ -1091,12 +1097,12 @@ async function initHome() {
       box.style.display = 'block';
       box.className = 'home-status-box';
       box.innerHTML = `✅ Já existe um relatório para hoje (${fmtDate(td)}). Clicando em abrir você continua editando.`;
-      btn.textContent = '📋 Continuar Relatório de Hoje';
+      btn.textContent = 'Continuar Relatório de Hoje';
     } else {
       box.style.display = 'block';
       box.className = 'home-status-box warn';
       box.innerHTML = `📋 Nenhum relatório para hoje (${fmtDate(td)}). Toque para criar.`;
-      btn.textContent = '📋 Abrir Relatório de Hoje';
+      btn.textContent = 'Abrir Relatório de Hoje';
     }
   }
 
@@ -1660,6 +1666,9 @@ function onNomeSelectChange(){
 // fixos, ao adicionar/remover a lista inteira é reconstruída a partir dos
 // valores atuais (lerTurnosDoForm) — assim os ids ficam sempre 0..N certinho.
 function addTurnoForm(ent='',sai=''){
+  // Guarda o que já está digitado antes de redesenhar (senão os horários
+  // recém-editados voltavam para o valor de quando a janela foi aberta).
+  turnoForms = lerTurnosDoForm();
   turnoForms.push({ent,sai});
   redesenharTurnos();
 }
@@ -3552,6 +3561,26 @@ body{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:14px;-web
   .card-func #func-list .func-card{margin-bottom:0;}
   .card-func #func-list > :not(.func-card){grid-column:1/-1;}
 }
+/* ---------- barras de rolagem no tom de cada tema ---------- */
+body{color-scheme:light;}
+body.theme-dark,body.theme-neon{color-scheme:dark;}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;border:3px solid var(--bg);}
+.sec ::-webkit-scrollbar-thumb,.modal-box::-webkit-scrollbar-thumb,.rel-preview::-webkit-scrollbar-thumb{border-color:var(--surface);}
+::-webkit-scrollbar-thumb:hover{background:var(--gold);}
+::-webkit-scrollbar-corner{background:transparent;}
+
+/* ---------- total de "Devem pra nós" (clique copia) ---------- */
+.total-chip{display:inline-flex;align-items:center;gap:10px;height:32px;padding:0 12px;border:1px solid var(--border);border-radius:6px;
+  background:var(--surface2);color:var(--text);font:inherit;cursor:pointer;white-space:nowrap;transition:border-color .15s,background .15s;}
+.total-chip:hover{border-color:var(--gold);background:var(--surface);}
+.total-chip-l{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.total-chip-v{font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:600;color:var(--red);font-variant-numeric:tabular-nums;}
+.total-chip.copiado{border-color:var(--green);}
+.total-chip.copiado .total-chip-l{color:var(--green);}
+
 /* ---------- Finalizar ---------- */
 .fin-box{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--r);padding:16px 20px;}
 .fin-box > div:first-child{font-family:'Playfair Display',Georgia,serif;font-size:20px !important;font-weight:600 !important;}
@@ -3608,5 +3637,89 @@ body{font-family:'Inter',-apple-system,'Segoe UI',sans-serif;font-size:14px;-web
   #hdr-right{display:none;}
 }
 </style>
+<script>
+/* Total em aberto de "Devem pra nós": soma o que aparece na lista e ainda
+   não foi pago (mesma regra da lista do patch: de hoje ou pendente há até
+   7 dias, sem cancelados). A busca não altera o total. Clique copia o valor. */
+(function(){
+  var DIAS = 7;
+  function p2(n){ return String(n).padStart(2,'0'); }
+  function menosDias(n){
+    var s = todayStr().split('-').map(Number), d = new Date(s[0], s[1]-1, s[2]-n);
+    return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+  }
+  function totalDevem(){
+    var todos; try{ todos = JSON.parse(localStorage.getItem('piz_dv_cache')) || {}; }catch(e){ todos = {}; }
+    var h = todayStr(), limite = menosDias(DIAS), soma = 0;
+    Object.keys(todos).forEach(function(k){
+      var i = todos[k];
+      if(i && i.tipo === 'devem' && !i.cancelado && !i.pago && i.criadoDia &&
+         (i.criadoDia === h || i.criadoDia >= limite)) soma += Number(i.val) || 0;
+    });
+    return soma;
+  }
+  var timerCopiado = null;
+  function atualizarTotalDevem(){
+    var v = document.getElementById('devem-total-v');
+    if(v) v.textContent = 'R$ ' + fmt(totalDevem());
+  }
+  window.copiarTotalDevem = function(){
+    atualizarTotalDevem();
+    var txt = document.getElementById('devem-total-v').textContent;
+    var chip = document.getElementById('devem-total'), lbl = document.getElementById('devem-total-l');
+    function feito(){
+      chip.classList.add('copiado'); lbl.textContent = 'Copiado';
+      clearTimeout(timerCopiado);
+      timerCopiado = setTimeout(function(){ chip.classList.remove('copiado'); lbl.textContent = 'Em aberto'; }, 1600);
+    }
+    function reserva(){
+      var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+      ta.select(); try{ document.execCommand('copy'); }catch(e){} document.body.removeChild(ta); feito();
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(feito, reserva);
+    else reserva();
+  };
+  // Atualiza junto com a lista (o patch redesenha por window.renderDevia)
+  var base = window.renderDevia;
+  if(typeof base === 'function'){
+    window.renderDevia = function(){ var r = base.apply(this, arguments); atualizarTotalDevem(); return r; };
+    window.eRenderDevia = window.renderDevia;
+  }
+  atualizarTotalDevem();
+})();
+
+/* Sem sugestões do navegador (aquela lista de coisas já digitadas) em
+   nenhum campo — inclusive nos que são criados depois, como os turnos. */
+(function(){
+  function semSugestao(raiz){
+    (raiz.querySelectorAll ? raiz.querySelectorAll('input,textarea') : []).forEach(function(el){
+      if(el.type==='file'||el.type==='checkbox'||el.type==='hidden') return;
+      if(el.getAttribute('autocomplete')!=='off') el.setAttribute('autocomplete','off');
+    });
+  }
+  semSugestao(document);
+  new MutationObserver(function(ms){
+    ms.forEach(function(m){ m.addedNodes.forEach(function(n){ if(n.nodeType===1){ if(n.matches&&n.matches('input,textarea')) n.setAttribute('autocomplete','off'); semSugestao(n); } }); });
+  }).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* "+ Anotar" em Devem pra nós: abre a anotação já preenchida com o que
+   estiver copiado (ex.: os dados do motoboy). Na 1ª vez o navegador pede
+   permissão pra ler a área de transferência. Se o copiado for só um valor
+   (ex.: o total "R$ 234,00"), ele é ignorado. */
+window.anotarDevem = function(){
+  window.abrirModalDevia('devem');
+  var campo = document.getElementById('md-nome');
+  if(!campo || !navigator.clipboard || !navigator.clipboard.readText){ if(campo) campo.focus(); return; }
+  navigator.clipboard.readText().then(function(txt){
+    txt = String(txt||'').replace(/\r\n/g,'\n').trim();
+    var soValor = /^(R\$\s*)?[\d.]+(,\d{1,2})?$/.test(txt);
+    if(txt && !soValor && !campo.value){
+      campo.value = txt;
+      var val = document.getElementById('md-val'); if(val) val.focus();
+    } else campo.focus();
+  }, function(){ campo.focus(); });
+};
+</script>
 </body>
 </html>
